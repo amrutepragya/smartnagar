@@ -1,0 +1,594 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SmartNagar</title>
+<meta name="claude:search" content="Smart city control room dashboard with simulated live data. Modules cover waste collection and city cleaning, traffic and parking, street lights and energy, water supply, air quality and noise, public safety and emergency alerts, citizen complaints, and bus transport. Dispatch trucks, send alerts, file complaints and book demo bus tickets. Also called smart city project or IoT city dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: control-room shell. Left rail of modules, one working area, summary before detail. */
+:root{
+  --bg:#f1f5f3; --surface:#ffffff; --surface2:#e8eeeb; --fg:#12201a; --muted:#53655d; --line:#d5dfda;
+  --accent:#0b7a6e; --accent-fg:#ffffff;
+  --good:#146c36; --warn:#9a5700; --crit:#b42318;
+  --good-bg:#dff3e5; --warn-bg:#fcefd3; --crit-bg:#fce4e1;
+  --font-head:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1612; --surface:#141f1a; --surface2:#1e2d27; --fg:#e5efe9; --muted:#93a69c; --line:#263830;
+    --accent:#2dd4bf; --accent-fg:#06201b;
+    --good:#5fdc8a; --warn:#f5b942; --crit:#ff8a7d;
+    --good-bg:#12301f; --warn-bg:#35280d; --crit-bg:#3a1713; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1612; --surface:#141f1a; --surface2:#1e2d27; --fg:#e5efe9; --muted:#93a69c; --line:#263830;
+  --accent:#2dd4bf; --accent-fg:#06201b;
+  --good:#5fdc8a; --warn:#f5b942; --crit:#ff8a7d;
+  --good-bg:#12301f; --warn-bg:#35280d; --crit-bg:#3a1713; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font-body);
+  padding-block:16px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em}
+h3{font-size:15px}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:12px}
+.num{font-family:var(--font-head);font-variant-numeric:tabular-nums}
+.app{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font-size:22px;letter-spacing:-.02em}
+.top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.nav a{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 12px;border-radius:8px;color:var(--fg);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--surface2)}
+.nav a[aria-current="page"]{background:var(--accent);color:var(--accent-fg)}
+.badge{min-width:20px;padding:0 6px;border-radius:99px;background:var(--crit);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+@media (min-width:900px){
+  .app{grid-template-columns:210px minmax(0,1fr);align-items:start}
+  .top{grid-column:1/-1}
+  .nav{flex-direction:column;overflow:visible;position:sticky;top:16px}
+  .nav a{justify-content:space-between}
+}
+main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.page-h{display:flex;flex-direction:column;gap:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--fg);text-decoration:none;min-width:0}
+a.kpi:hover{border-color:var(--accent)}
+.kl{font-size:12px;font-weight:600;color:var(--muted)}
+.kv{font-size:28px;font-weight:700;line-height:1.1}
+.kv small{font-size:13px;font-weight:500;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.grow{flex:1;min-width:0}
+.pct{width:44px;text-align:right;font-weight:600}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.crit{background:var(--crit-bg);color:var(--crit)}
+.pill.neutral{background:var(--surface2);color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--accent);transition:width .6s}
+.bar.good>i{background:var(--good)} .bar.warn>i{background:var(--warn)} .bar.crit>i{background:var(--crit)}
+.btn{font:inherit;font-weight:600;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input[type=checkbox]{width:auto}
+input[type=range]{padding:0}
+textarea{resize:vertical;min-height:84px}
+.form{display:flex;flex-direction:column;gap:12px}
+.two-f{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg .btn{padding:4px 10px;font-size:12px}
+.seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.map{width:100%;height:auto;display:block}
+.cell{stroke-width:1.5}
+.cell.good{fill:var(--good-bg);stroke:var(--good)}
+.cell.warn{fill:var(--warn-bg);stroke:var(--warn)}
+.cell.crit{fill:var(--crit-bg);stroke:var(--crit)}
+.map text{fill:var(--fg);font-family:var(--font-body)}
+.map .mv{font-family:var(--font-head);font-weight:700;font-size:22px}
+.map .mn{font-size:11px;font-weight:600}
+.map .mu{font-size:10px;fill:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--muted);font-size:10px;font-family:var(--font-body)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.route{margin:0;padding-left:22px}
+.route li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.route li:first-child{border-top:0}
+.sig{display:flex;gap:4px}
+.sig i{width:12px;height:12px;border-radius:50%;background:var(--surface2)}
+.sig i.on-r{background:var(--crit)} .sig i.on-y{background:var(--warn)} .sig i.on-g{background:var(--good)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:6px}
+.steps i{height:5px;border-radius:3px;background:var(--surface2)}
+.steps i.on{background:var(--accent)}
+.scroll-x{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
+.ticket{border:1px dashed var(--accent);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;max-width:90vw;z-index:20;font-weight:500}
+.empty{padding:14px 0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>SmartNagar</h1><span class="muted">City operations control room</span></div>
+    <div class="top-r">
+      <span class="pill neutral">Simulated data</span>
+      <span id="clock"></span>
+      <button class="btn" data-act="theme" type="button">Theme</button>
+    </div>
+  </header>
+  <nav class="nav" id="nav" aria-label="City modules"></nav>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s);};
+var rnd=function(a,b){return a+Math.random()*(b-a);};
+var clamp=function(v,a,b){return Math.min(b,Math.max(a,v));};
+var avg=function(a){return a.reduce(function(x,y){return x+y;},0)/a.length;};
+var fmt=function(n){return Math.round(n).toLocaleString('en-IN');};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var tm=function(t){return new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});};
+var lvl=function(v,w,c){return v>=c?'crit':(v>=w?'warn':'good');};
+var pill=function(l,t){return '<span class="pill '+l+'">'+t+'</span>';};
+var bar=function(p,l){return '<div class="bar '+(l||'')+'"><i style="width:'+clamp(p,0,100).toFixed(0)+'%"></i></div>';};
+var set=function(id,h){var e=document.getElementById(id);if(e)e.innerHTML=h;};
+var hh=function(h){var H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0;}return String(H%24).padStart(2,'0')+':'+String(M).padStart(2,'0');};
+
+var WARDS=['Civil Lines','Old Market','Lake View','Industrial Area','Railway Colony','Green Park','River Side','University Road','Hill Top','New Bazaar','Airport Road','Tech Park'];
+var LIGHTS=1240, CAMS=320;
+
+var S={
+  n:0,aid:0,alerts:[],muted:{},layer:'aqi',hour:null,mode:'auto',dim:true,cor:null,collected:0,
+  ward:WARDS.map(function(n){return {n:n,aqi:rnd(90,240),traffic:rnd(20,80),power:rnd(40,90)};}),
+  bins:WARDS.map(function(n,i){return {id:'B-'+String(i+1).padStart(2,'0'),ward:i,fill:rnd(10,65),rate:rnd(.4,1.6),assigned:false};}),
+  trucks:[{id:'Truck 1',eta:0,bin:null},{id:'Truck 2',eta:0,bin:null},{id:'Truck 3',eta:0,bin:null}],
+  park:[{n:'Old Market',cap:180,occ:140},{n:'Railway Station',cap:240,occ:205},{n:'Mall Road',cap:120,occ:70},{n:'Civil Hospital',cap:90,occ:62}],
+  tanks:[{n:'Overhead tank A',lvl:72},{n:'Overhead tank B',lvl:55},{n:'Ground reservoir',lvl:81},{n:'Hill top tank',lvl:38}],
+  zones:['Zone 1 North','Zone 2 Old city','Zone 3 Lake side','Zone 4 Industrial','Zone 5 East colony','Zone 6 Hill top'].map(function(n,i){return {id:i,n:n,p:3.2,leak:false,crew:0};}),
+  qual:{ph:7.3,turb:1.4,cl:0.5},
+  noise:[{n:'Silence zone (hospital)',db:44,lim:50},{n:'Residential',db:50,lim:55},{n:'Commercial',db:60,lim:65},{n:'Industrial',db:68,lim:75}],
+  temp:18,hum:55,
+  camsOff:7,sos:[],sid:0,log:[],
+  buses:[{id:'B1',pos:0.5,occ:40},{id:'B2',pos:2.4,occ:65},{id:'B3',pos:4.3,occ:30},{id:'B4',pos:6.1,occ:80}],
+  hist:{aqi:[],cong:[],load:[],solar:[]},
+  sample:[
+    {id:'C-1001',cat:'Garbage not collected',ward:1,desc:'Bins are overflowing near the market gate for two days.',status:2,t:Date.now()-172800000,sample:true},
+    {id:'C-1002',cat:'Street light not working',ward:4,desc:'Three lights are off on the road behind the station.',status:1,t:Date.now()-86400000,sample:true},
+    {id:'C-1003',cat:'Water leakage',ward:5,desc:'Pipe leaking at the park corner, road is wet.',status:3,t:Date.now()-259200000,sample:true}
+  ],
+  mine:[]
+};
+var SK='smartnagar-complaints';
+try{S.mine=JSON.parse(localStorage.getItem(SK)||'[]');}catch(e){S.mine=[];}
+function saveC(){try{localStorage.setItem(SK,JSON.stringify(S.mine));}catch(e){}}
+
+/* alerts */
+function addAlert(mod,level,msg,key){
+  if(S.muted[key])return;
+  if(S.alerts.some(function(a){return a.key===key&&a.open;}))return;
+  S.alerts.unshift({id:++S.aid,t:Date.now(),mod:mod,level:level,msg:msg,key:key,open:true});
+  S.alerts=S.alerts.slice(0,40);
+}
+function resolveKey(key){S.alerts.forEach(function(a){if(a.key===key)a.open=false;});delete S.muted[key];}
+
+/* helpers */
+function aqiCat(v){
+  if(v<=50)return ['Good','good'];
+  if(v<=100)return ['Satisfactory','good'];
+  if(v<=200)return ['Moderate','warn'];
+  if(v<=300)return ['Poor','crit'];
+  if(v<=400)return ['Very poor','crit'];
+  return ['Severe','crit'];
+}
+function nowHour(){if(S.hour!==null)return S.hour;var d=new Date();return d.getHours()+d.getMinutes()/60;}
+function sun(h){return (h>=6&&h<=18)?Math.sin((h-6)/12*Math.PI):0;}
+function energy(){
+  var h=nowHour();
+  var sched=(h>=18||h<6);
+  var on=S.mode==='auto'?sched:S.mode==='on';
+  var dimmed=on&&S.dim&&(h>=23||h<5);
+  var kw=on?LIGHTS*0.12*(dimmed?0.5:1):0;
+  var solar=150*sun(h);
+  return {h:h,on:on,dimmed:dimmed,lampKw:kw,solar:solar};
+}
+function chart(series,h){
+  h=h||140;
+  var W=400,L=36,R=8,T=8,B=8,pw=W-L-R,ph=h-T-B;
+  var all=[];series.forEach(function(s){all=all.concat(s.data);});
+  var mx=Math.max.apply(null,all),mn=Math.min(0,Math.min.apply(null,all));
+  mx=Math.ceil(mx/10)*10;if(mx===mn)mx=mn+10;
+  var X=function(i,n){return L+pw*(i/Math.max(n-1,1));};
+  var Y=function(v){return T+ph*(1-(v-mn)/(mx-mn));};
+  var g='';
+  [0,.5,1].forEach(function(f){
+    var y=T+ph*f,val=mx-(mx-mn)*f;
+    g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-6)+'" y="'+(y+3)+'" text-anchor="end">'+Math.round(val)+'</text>';
+  });
+  var lines=series.map(function(s){
+    var n=s.data.length;
+    var pts=s.data.map(function(v,i){return X(i,n).toFixed(1)+','+Y(v).toFixed(1);}).join(' ');
+    return '<polyline points="'+pts+'" fill="none" style="stroke:'+s.color+'" stroke-width="2" stroke-linejoin="round"/><circle cx="'+X(n-1,n).toFixed(1)+'" cy="'+Y(s.data[n-1]).toFixed(1)+'" r="3.5" style="fill:'+s.color+'"/>';
+  }).join('');
+  var lg='<div class="legend">'+series.map(function(s){return '<span><i style="background:'+s.color+'"></i>'+s.label+'</span>';}).join('')+'</div>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+h+'" role="img" aria-label="'+series.map(function(s){return s.label;}).join(' and ')+' over the last minute">'+g+lines+'</svg>'+lg;
+}
+
+/* simulation step (every 2 seconds) */
+var J=[{n:'Station Chowk',w:1},{n:'Lake Road crossing',w:2},{n:'Airport Circle',w:10},{n:'Market Square',w:9}];
+var ROUTES=[{n:'Route A: Market Square, Station Chowk, Lake Road',j:[3,0,1]},{n:'Route B: Station Chowk, Lake Road, Airport Circle',j:[0,1,2]}];
+var SOSTYPES=['Medical emergency','Fire','Women safety','Road accident'];
+
+function step(){
+  S.n++;
+  S.ward.forEach(function(w,i){
+    w.aqi=clamp(w.aqi+rnd(-7,7),45,360);
+    w.traffic=clamp(w.traffic+rnd(-8,8),8,98);
+    w.power=clamp(w.power+rnd(-4,4),25,98);
+    if(w.aqi>=300)addAlert('air','crit','Very poor air in '+WARDS[i]+' (AQI '+Math.round(w.aqi)+')','aqi'+i);else if(w.aqi<270)resolveKey('aqi'+i);
+  });
+  S.bins.forEach(function(b){
+    b.fill=clamp(b.fill+b.rate*rnd(.5,1.5),0,100);
+    if(b.fill>=85)addAlert('waste','warn','Bin '+b.id+' in '+WARDS[b.ward]+' is '+Math.round(b.fill)+'% full','bin'+b.id);
+  });
+  S.trucks.forEach(function(t){
+    if(t.eta>0){t.eta--;if(t.eta===0){
+      var b=S.bins.filter(function(x){return x.id===t.bin;})[0];
+      if(b){b.fill=2;b.assigned=false;resolveKey('bin'+b.id);S.collected++;}
+      t.bin=null;
+    }}
+  });
+  J.forEach(function(j,i){var d=S.ward[j.w].traffic;if(d>88)addAlert('traffic','warn','Heavy congestion at '+j.n,'jam'+i);else if(d<70)resolveKey('jam'+i);});
+  if(S.cor){S.cor.left--;if(S.cor.left<=0){S.cor=null;toast('Green corridor ended');}}
+  S.park.forEach(function(p){p.occ=clamp(p.occ+Math.round(rnd(-4,4)),10,p.cap);});
+  S.tanks.forEach(function(t,i){
+    t.lvl=clamp(t.lvl+(60-t.lvl)*0.02+rnd(-2,2),8,98);
+    if(t.lvl<25)addAlert('water','warn',t.n+' is low ('+Math.round(t.lvl)+'%)','tank'+i);else if(t.lvl>32)resolveKey('tank'+i);
+  });
+  S.zones.forEach(function(z){
+    if(z.crew>0){z.crew--;if(z.crew===0){z.leak=false;resolveKey('leak'+z.id);}}
+    if(!z.leak&&z.crew===0&&Math.random()<0.012){z.leak=true;addAlert('water','crit','Pressure drop in '+z.n+', possible pipe leak','leak'+z.id);}
+    z.p=(z.leak?1.1:3.2)+rnd(-.2,.2);
+  });
+  S.qual.ph=clamp(S.qual.ph+rnd(-.05,.05),6.4,8.6);
+  S.qual.turb=clamp(S.qual.turb+rnd(-.15,.15),.3,5);
+  S.qual.cl=clamp(S.qual.cl+rnd(-.04,.04),.1,1.1);
+  S.noise.forEach(function(z){z.db=clamp(z.db+rnd(-1.5,1.5),z.lim-14,z.lim+8);});
+  var h=nowHour();
+  S.temp=18+7*Math.sin((h-9)/24*2*Math.PI)+rnd(-.2,.2);
+  S.hum=clamp(60-(S.temp-18)*2+rnd(-1,1),25,95);
+  S.camsOff=clamp(S.camsOff+Math.round(rnd(-1,1)),3,16);
+  S.sos.forEach(function(s){
+    if(s.st==='Dispatched'){s.left--;if(s.left<=0){s.st='Closed';resolveKey('sos'+s.id);}}
+  });
+  if(Math.random()<0.05&&S.sos.filter(function(s){return s.st!=='Closed';}).length<5){
+    var s={id:++S.sid,type:SOSTYPES[Math.floor(Math.random()*4)],ward:Math.floor(Math.random()*12),t:Date.now(),st:'Open',left:0};
+    S.sos.unshift(s);S.sos=S.sos.slice(0,10);
+    addAlert('safety','crit','SOS: '+s.type+' in '+WARDS[s.ward],'sos'+s.id);
+  }
+  S.buses.forEach(function(b){b.pos+=0.1;if(b.pos>=7)b.pos-=7;b.occ=clamp(b.occ+rnd(-6,6),10,100);});
+  var en=energy();
+  var load=520+avg(S.ward.map(function(w){return w.power;}))*3.5+en.lampKw+rnd(-12,12);
+  var push=function(a,v){a.push(v);if(a.length>40)a.shift();};
+  push(S.hist.aqi,avg(S.ward.map(function(w){return w.aqi;})));
+  push(S.hist.cong,avg(S.ward.map(function(w){return w.traffic;})));
+  push(S.hist.load,load);
+  push(S.hist.solar,en.solar);
+}
+
+/* views */
+var V={};
+var ORDER=[['overview','Overview'],['waste','Waste and cleaning'],['traffic','Traffic and parking'],['energy','Energy and lights'],['water','Water supply'],['air','Air and noise'],['safety','Safety and alerts'],['services','Citizen services'],['transit','Public transport']];
+var cur='overview';
+
+function mapSvg(){
+  var L=S.layer,out='';
+  S.ward.forEach(function(w,i){
+    var v,l,u;
+    if(L==='aqi'){v=Math.round(w.aqi);l=w.aqi>200?'crit':(w.aqi>100?'warn':'good');u='AQI';}
+    else if(L==='traffic'){v=Math.round(w.traffic);l=lvl(w.traffic,50,75);u='% congestion';}
+    else if(L==='waste'){v=Math.round(S.bins[i].fill);l=lvl(S.bins[i].fill,60,85);u='% bin full';}
+    else{v=Math.round(w.power);l=lvl(w.power,65,85);u='% power load';}
+    var x=(i%4)*122,y=Math.floor(i/4)*98;
+    out+='<g><title>'+WARDS[i]+': '+v+' '+u+'</title><rect class="cell '+l+'" x="'+x+'" y="'+y+'" width="114" height="90" rx="10"/><text class="mn" x="'+(x+9)+'" y="'+(y+22)+'">'+WARDS[i]+'</text><text class="mv" x="'+(x+9)+'" y="'+(y+57)+'">'+v+'</text><text class="mu" x="'+(x+9)+'" y="'+(y+76)+'">'+u+'</text></g>';
+  });
+  return '<svg class="map" viewBox="0 0 480 286" role="img" aria-label="Ward map, 12 wards">'+out+'</svg>';
+}
+
+V.overview={
+  sub:'All modules at a glance. Data is simulated and updates every 2 seconds.',
+  build:function(){
+    var seg=[['aqi','Air'],['traffic','Traffic'],['waste','Waste'],['power','Power']].map(function(x){return '<button class="btn" type="button" data-act="layer" data-v="'+x[0]+'" aria-pressed="'+(S.layer===x[0])+'">'+x[1]+'</button>';}).join('');
+    return '<div class="kpis" id="ov-kpis"></div><div class="grid"><section class="card"><div class="card-h"><h3>Ward map</h3><div class="seg" id="ov-seg">'+seg+'</div></div><div id="ov-map"></div><div class="legend"><span><i style="background:var(--good)"></i>Normal</span><span><i style="background:var(--warn)"></i>Watch</span><span><i style="background:var(--crit)"></i>Act now</span></div></section><section class="card"><div class="card-h"><h3>Open alerts</h3><span id="ov-ac"></span></div><div id="ov-alerts"></div></section></div>';
+  },
+  tick:function(){
+    var open=S.alerts.filter(function(a){return a.open;});
+    var aq=avg(S.ward.map(function(w){return w.aqi;})),cg=avg(S.ward.map(function(w){return w.traffic;}));
+    var full=S.bins.filter(function(b){return b.fill>=85;}).length;
+    var en=energy(),grid=Math.max(0,S.hist.load[S.hist.load.length-1]-en.solar);
+    var tk=avg(S.tanks.map(function(t){return t.lvl;}));
+    var ac=aqiCat(aq);
+    var k=[
+      ['Open alerts',open.length,'',lvl(open.length,2,5),'safety'],
+      ['Average AQI',Math.round(aq),'',ac[1],'air'],
+      ['Congestion',Math.round(cg),'%',lvl(cg,50,75),'traffic'],
+      ['Bins above 85%',full,'',lvl(full,2,4),'waste'],
+      ['Grid draw',fmt(grid),' kW','neutral','energy'],
+      ['Water tanks',Math.round(tk),'%',tk<25?'crit':(tk<40?'warn':'good'),'water']
+    ];
+    var lab={good:'Normal',warn:'Watch',crit:'Act now',neutral:'After solar'};
+    set('ov-kpis',k.map(function(x){return '<a class="kpi" href="#'+x[4]+'"><span class="kl">'+x[0]+'</span><span class="kv num">'+x[1]+'<small>'+x[2]+'</small></span>'+pill(x[3],lab[x[3]])+'</a>';}).join(''));
+    set('ov-map',mapSvg());
+    set('ov-ac',open.length?pill(open.length>4?'crit':'warn',open.length+' open'):pill('good','All clear'));
+    set('ov-alerts',open.length?open.slice(0,7).map(function(a){return '<div class="row"><div class="grow">'+pill(a.level,a.mod)+' '+esc(a.msg)+'<div class="muted small">'+tm(a.t)+'</div></div><button class="btn" type="button" data-act="dismiss" data-id="'+a.id+'">Dismiss</button></div>';}).join(''):'<p class="empty">No open alerts. Alerts appear here when a bin fills, a pipe leaks, air turns poor or an SOS comes in.</p>');
+  }
+};
+
+V.waste={
+  sub:'Smart bins report their fill level. Dispatch a truck before a bin overflows.',
+  build:function(){
+    return '<div class="kpis" id="w-kpis"></div><div class="grid"><section class="card"><h3>Smart bins</h3><div id="w-bins"></div></section><div class="stack"><section class="card"><h3>Pickup route</h3><p class="muted small">Bins above 70%, fullest first.</p><div id="w-route"></div></section><section class="card"><h3>Trucks</h3><div id="w-trucks"></div></section></div></div>';
+  },
+  tick:function(){
+    var full=S.bins.filter(function(b){return b.fill>=85;}).length;
+    var busy=S.trucks.filter(function(t){return t.eta>0;}).length;
+    set('w-kpis','<div class="kpi"><span class="kl">Bins above 85%</span><span class="kv num">'+full+'</span></div><div class="kpi"><span class="kl">Average fill</span><span class="kv num">'+Math.round(avg(S.bins.map(function(b){return b.fill;})))+'<small>%</small></span></div><div class="kpi"><span class="kl">Trucks busy</span><span class="kv num">'+busy+'<small> of 3</small></span></div><div class="kpi"><span class="kl">Collections done</span><span class="kv num">'+S.collected+'</span></div>');
+    set('w-bins',S.bins.map(function(b){var l=lvl(b.fill,60,85);return '<div class="row"><div class="grow"><b>'+b.id+'</b> <span class="muted">'+WARDS[b.ward]+'</span>'+bar(b.fill,l)+'</div><span class="num pct">'+Math.round(b.fill)+'%</span><button class="btn" type="button" data-act="dispatch" data-id="'+b.id+'"'+((b.assigned||b.fill<40)?' disabled':'')+'>'+(b.assigned?'On the way':'Dispatch')+'</button></div>';}).join(''));
+    var due=S.bins.filter(function(b){return b.fill>=70;}).sort(function(a,b){return b.fill-a.fill;});
+    set('w-route',due.length?'<ol class="route">'+due.map(function(b){return '<li><span>'+WARDS[b.ward]+' <span class="muted">'+b.id+'</span></span><span class="num">'+Math.round(b.fill)+'%</span></li>';}).join('')+'</ol><p class="muted small">'+due.length+' stops, about '+due.length*7+' min</p>':'<p class="empty">No bin is above 70% right now.</p>');
+    set('w-trucks',S.trucks.map(function(t){return '<div class="row"><div class="grow"><b>'+t.id+'</b></div>'+(t.eta>0?pill('warn','Collecting '+t.bin):pill('good','Idle at depot'))+'</div>';}).join(''));
+  }
+};
+
+V.traffic={
+  sub:'Signal timing adapts to vehicle density. Clear a green corridor for an ambulance.',
+  build:function(){
+    var opts=ROUTES.map(function(r,i){return '<option value="'+i+'">'+r.n+'</option>';}).join('');
+    return '<section class="card"><h3>Junctions</h3><div id="t-junc"></div></section><div class="grid"><section class="card"><h3>Ambulance green corridor</h3><div class="form" style="margin-top:8px"><div><label for="t-route">Route</label><select id="t-route">'+opts+'</select></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="corridor">Activate corridor</button><button class="btn" type="button" data-act="corridor-off">Cancel</button></div><div id="t-cor"></div></div></section><section class="card"><h3>Smart parking</h3><div id="t-park"></div></section></div>';
+  },
+  tick:function(){
+    set('t-junc',J.map(function(j,i){
+      var d=S.ward[j.w].traffic,ph=(S.n+i*2)%8;
+      var forced=S.cor&&ROUTES[S.cor.r].j.indexOf(i)>=0;
+      var st=forced?'g':(ph<4?'g':(ph<5?'y':'r'));
+      var sig='<span class="sig" aria-label="Signal '+(st==='g'?'green':st==='y'?'yellow':'red')+'"><i class="'+(st==='r'?'on-r':'')+'"></i><i class="'+(st==='y'?'on-y':'')+'"></i><i class="'+(st==='g'?'on-g':'')+'"></i></span>';
+      var g=Math.round(clamp(20+d*0.6,20,80));
+      return '<div class="row">'+sig+'<div class="grow"><b>'+j.n+'</b> <span class="muted">'+Math.round(d*1.6)+' vehicles/min</span>'+bar(d,lvl(d,50,75))+'</div><div style="text-align:right"><div class="num"><b>'+g+' s</b> green</div><div class="muted small">fixed timer: 30 s</div></div>'+(forced?pill('good','Corridor'):'')+'</div>';
+    }).join(''));
+    set('t-park',S.park.map(function(p){var free=p.cap-p.occ;return '<div class="row"><div class="grow"><b>'+p.n+'</b>'+bar(p.occ/p.cap*100,lvl(p.occ/p.cap*100,75,92))+'</div><span class="num"><b>'+free+'</b> <span class="muted">free</span></span>'+(free<10?pill('crit','Full'):'')+'</div>';}).join(''));
+    set('t-cor',S.cor?pill('good','Active')+' '+ROUTES[S.cor.r].n+'. '+S.cor.left*2+' s left.':'<span class="muted">No corridor active.</span>');
+  }
+};
+
+V.energy={
+  sub:'Street lights follow the clock. Drag the time slider to see day and night behaviour.',
+  build:function(){
+    return '<div class="kpis" id="e-kpis"></div><div class="grid"><section class="card"><h3>Controls</h3><div class="form" style="margin-top:8px"><div><label for="e-mode">Street light mode</label><select id="e-mode"><option value="auto">Auto (dusk to dawn)</option><option value="on">Always on</option><option value="off">Always off</option></select></div><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="e-dim" checked><label for="e-dim" style="margin:0">Motion based dimming (50% from 23:00 to 05:00)</label></div><div><label for="e-hour">Time of day: <span id="e-hout"></span></label><input type="range" id="e-hour" min="0" max="23.5" step="0.5" value="12"></div><div><button class="btn" type="button" data-act="hour-reset">Use real time</button></div><div id="e-note" class="muted small"></div></div></section><section class="card"><h3>City load and solar, last minute</h3><div id="e-chart"></div></section></div>';
+  },
+  tick:function(){
+    var en=energy(),load=S.hist.load[S.hist.load.length-1],grid=Math.max(0,load-en.solar);
+    set('e-kpis','<div class="kpi"><span class="kl">Street lights on</span><span class="kv num">'+(en.on?fmt(LIGHTS):0)+'<small> of '+fmt(LIGHTS)+'</small></span>'+(en.on?(en.dimmed?pill('warn','Dimmed to 50%'):pill('good','Full brightness')):pill('neutral','Off'))+'</div><div class="kpi"><span class="kl">Lamp load</span><span class="kv num">'+fmt(en.lampKw)+'<small> kW</small></span></div><div class="kpi"><span class="kl">Solar output</span><span class="kv num">'+fmt(en.solar)+'<small> kW</small></span></div><div class="kpi"><span class="kl">Grid draw</span><span class="kv num">'+fmt(grid)+'<small> kW</small></span></div>');
+    set('e-chart',chart([{data:S.hist.load,color:'var(--accent)',label:'City load (kW)'},{data:S.hist.solar,color:'var(--warn)',label:'Solar (kW)'}]));
+    set('e-hout',hh(en.h));
+    var sl=document.getElementById('e-hour');if(sl&&S.hour===null&&document.activeElement!==sl)sl.value=en.h;
+    set('e-note',S.dim?'Dimming saves about '+fmt(LIGHTS*0.12*6*0.5)+' kWh on a full night.':'Dimming is off, lights stay at full brightness all night.');
+  }
+};
+
+V.water={
+  sub:'Tank levels, pressure by zone and water quality.',
+  build:function(){return '<div class="grid"><section class="card"><h3>Storage tanks</h3><div id="w2-tanks"></div></section><section class="card"><h3>Water quality</h3><div id="w2-qual"></div></section></div><section class="card"><h3>Pipeline zones</h3><div id="w2-zones"></div></section>';},
+  tick:function(){
+    set('w2-tanks',S.tanks.map(function(t){var l=t.lvl<25?'crit':(t.lvl<40?'warn':'good');return '<div class="row"><div class="grow"><b>'+t.n+'</b>'+bar(t.lvl,l)+'</div><span class="num pct">'+Math.round(t.lvl)+'%</span>'+(t.lvl<40?pill(l,t.lvl<25?'Low':'Watch'):'')+'</div>';}).join(''));
+    var q=S.qual;
+    var rows=[['pH',q.ph.toFixed(2),'6.5 to 8.5',q.ph>=6.5&&q.ph<=8.5],['Turbidity',q.turb.toFixed(1)+' NTU','below 4',q.turb<4],['Free chlorine',q.cl.toFixed(2)+' mg/L','0.2 to 1.0',q.cl>=0.2&&q.cl<=1.0]];
+    set('w2-qual',rows.map(function(r){return '<div class="row"><div class="grow"><b>'+r[0]+'</b> <span class="muted">target '+r[2]+'</span></div><span class="num"><b>'+r[1]+'</b></span>'+pill(r[3]?'good':'crit',r[3]?'In range':'Out of range')+'</div>';}).join(''));
+    set('w2-zones',S.zones.map(function(z){
+      var st=z.crew>0?pill('warn','Crew working'):(z.leak?pill('crit','Possible leak'):pill('good','Normal'));
+      return '<div class="row"><div class="grow"><b>'+z.n+'</b> <span class="muted">'+z.p.toFixed(1)+' bar</span>'+bar(z.p/4.5*100,z.leak?'crit':'good')+'</div>'+st+'<button class="btn" type="button" data-act="crew" data-id="'+z.id+'"'+((!z.leak||z.crew>0)?' disabled':'')+'>Send crew</button></div>';
+    }).join(''));
+  }
+};
+
+V.air={
+  sub:'Air quality index by station, noise against legal limits and weather.',
+  build:function(){return '<div class="card" id="a-adv"></div><div class="grid"><section class="card"><h3>Air quality stations</h3><div id="a-st"></div></section><div class="stack"><section class="card"><h3>Average AQI, last minute</h3><div id="a-chart"></div></section><section class="card"><h3>Noise and weather</h3><div id="a-env"></div></section></div></div>';},
+  tick:function(){
+    var mx=Math.max.apply(null,S.ward.map(function(w){return w.aqi;}));
+    var mc=aqiCat(mx);
+    var adv=mx>300?'Avoid outdoor activity. Schools can shift to indoor sessions.':(mx>200?'Sensitive groups should limit outdoor exercise. Wear masks near busy roads.':'Air is acceptable for normal outdoor activity.');
+    set('a-adv','<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+pill(mc[1],'Worst ward: '+mc[0])+'<b>Health advisory.</b> <span>'+adv+'</span></div>');
+    var st=[0,3,5,6,10].map(function(i){var w=S.ward[i],c=aqiCat(w.aqi);return '<div class="row"><div class="grow"><b>'+WARDS[i]+'</b>'+bar(w.aqi/4,c[1])+'</div><span class="num" style="font-size:22px"><b>'+Math.round(w.aqi)+'</b></span>'+pill(c[1],c[0])+'</div>';}).join('');
+    set('a-st',st);
+    set('a-chart',chart([{data:S.hist.aqi,color:'var(--accent)',label:'AQI'}]));
+    set('a-env',S.noise.map(function(z){var l=z.db>z.lim?'crit':(z.db>z.lim-3?'warn':'good');return '<div class="row"><div class="grow"><b>'+z.n+'</b> <span class="muted">day limit '+z.lim+' dB</span>'+bar(z.db/80*100,l)+'</div><span class="num"><b>'+Math.round(z.db)+' dB</b></span></div>';}).join('')+'<div class="row"><div class="grow"><b>Temperature</b></div><span class="num"><b>'+S.temp.toFixed(1)+' °C</b></span></div><div class="row"><div class="grow"><b>Humidity</b></div><span class="num"><b>'+Math.round(S.hum)+'%</b></span></div>');
+  }
+};
+
+V.safety={
+  sub:'CCTV health, SOS requests and city wide emergency broadcasts.',
+  build:function(){
+    var zs='<option value="all">All wards</option>'+WARDS.map(function(w,i){return '<option value="'+i+'">'+w+'</option>';}).join('');
+    return '<div class="kpis" id="s-kpis"></div><div class="grid"><section class="card"><h3>SOS requests</h3><div id="s-sos"></div></section><section class="card"><h3>Emergency broadcast</h3><form class="form" id="f-bc" style="margin-top:8px"><div class="two-f"><div><label for="bc-type">Alert type</label><select id="bc-type"><option>Flood warning</option><option>Fire</option><option>Heatwave</option><option>Cyclone</option></select></div><div><label for="bc-zone">Area</label><select id="bc-zone">'+zs+'</select></div></div><button class="btn primary" type="submit">Send alert</button><p class="muted small">Simulation only. No message is actually sent.</p></form><div id="s-log"></div></section></div>';
+  },
+  tick:function(){
+    var open=S.sos.filter(function(s){return s.st!=='Closed';}).length;
+    set('s-kpis','<div class="kpi"><span class="kl">Cameras online</span><span class="kv num">'+(CAMS-S.camsOff)+'<small> of '+CAMS+'</small></span>'+pill(lvl(S.camsOff,8,14),S.camsOff+' offline')+'</div><div class="kpi"><span class="kl">Open SOS requests</span><span class="kv num">'+open+'</span></div><div class="kpi"><span class="kl">Broadcasts sent</span><span class="kv num">'+S.log.length+'</span></div>');
+    set('s-sos',S.sos.length?S.sos.map(function(s){
+      var p=s.st==='Open'?pill('crit','Open'):(s.st==='Dispatched'?pill('warn','Help on the way'):pill('neutral','Closed'));
+      return '<div class="row"><div class="grow"><b>'+s.type+'</b><div class="muted small">'+WARDS[s.ward]+' at '+tm(s.t)+'</div></div>'+p+'<button class="btn" type="button" data-act="sos" data-id="'+s.id+'"'+(s.st!=='Open'?' disabled':'')+'>Dispatch</button></div>';
+    }).join(''):'<p class="empty">No SOS requests yet. New ones appear here as citizens press the SOS button.</p>');
+    set('s-log',S.log.length?'<div style="margin-top:12px">'+S.log.slice(0,5).map(function(l){return '<div class="row"><div class="grow"><b>'+l.type+'</b> to '+l.zone+'<div class="muted small">'+tm(l.t)+', reached '+fmt(l.reach)+' phones</div></div>'+pill('good','Sent')+'</div>';}).join('')+'</div>':'');
+  }
+};
+
+var CATS=['Garbage not collected','Street light not working','Water leakage','Road damage or pothole','Noise or pollution','Other'];
+var STAT=['Received','Assigned','In progress','Resolved'];
+function allC(){return S.mine.concat(S.sample);}
+V.services={
+  sub:'Citizens report problems, track them and read city notices.',
+  build:function(){
+    var co=CATS.map(function(c){return '<option>'+c+'</option>';}).join('');
+    var wo=WARDS.map(function(w,i){return '<option value="'+i+'">'+w+'</option>';}).join('');
+    var d=new Date();
+    var ann=[['Door to door waste collection now runs 7 to 10 AM in all wards.',0],['Water supply in Hill Top will pause 2 to 4 PM for pipe repair.',1],['Free health camp at Civil Hospital on Saturday.',2],['Report potholes through this page, repairs are tracked here.',3]].map(function(a){var x=new Date(d.getTime()-a[1]*86400000);return '<div class="row"><div class="grow">'+a[0]+'</div><span class="muted small">'+x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</span></div>';}).join('');
+    return '<div class="grid"><section class="card"><h3>Report a problem</h3><form class="form" id="f-c" style="margin-top:8px"><div class="two-f"><div><label for="c-cat">Category</label><select id="c-cat">'+co+'</select></div><div><label for="c-ward">Ward</label><select id="c-ward">'+wo+'</select></div></div><div><label for="c-desc">What is the problem?</label><textarea id="c-desc" required maxlength="300" placeholder="Example: Garbage has not been collected on Station Road since Monday."></textarea></div><div><label for="c-photo">Photo (optional)</label><input type="file" id="c-photo" accept="image/*"><div class="muted small" id="c-pn"></div></div><button class="btn primary" type="submit">Submit complaint</button></form></section><section class="card"><h3>City notices</h3><p class="muted small">Sample notices</p><div>'+ann+'</div></section></div><section class="card"><h3>Complaint tracker</h3><div id="c-list"></div></section>';
+  },
+  tick:function(){
+    set('c-list',allC().map(function(c){
+      var steps='<div class="steps">'+STAT.map(function(s,i){return '<i class="'+(i<=c.status?'on':'')+'"></i>';}).join('')+'</div>';
+      return '<div class="row"><div class="grow"><b>'+c.id+'</b> '+esc(c.cat)+' <span class="muted">'+WARDS[c.ward]+'</span> '+(c.sample?pill('neutral','Sample'):'')+'<div>'+esc(c.desc)+'</div>'+steps+'</div><div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+pill(c.status===3?'good':'warn',STAT[c.status])+'<button class="btn" type="button" data-act="advance" data-id="'+c.id+'"'+(c.status>=3?' disabled':'')+'>Advance status</button></div></div>';
+    }).join(''));
+  }
+};
+
+var STOPS=['Railway Station','Old Market','Civil Lines','Lake View','University','Tech Park','Airport Road','Airport Terminal'];
+V.transit={
+  sub:'Live bus positions, arrival times and demo ticket booking.',
+  build:function(){
+    var so=STOPS.map(function(s,i){return '<option value="'+i+'">'+s+'</option>';}).join('');
+    return '<section class="card"><h3>Route 1, Railway Station to Airport Terminal</h3><div class="scroll-x" id="b-line" style="margin-top:8px"></div></section><div class="grid"><section class="card"><h3>Next bus at each stop</h3><div class="scroll-x" id="b-eta"></div></section><section class="card"><h3>Book a ticket</h3><form class="form" id="f-t" style="margin-top:8px"><div class="two-f"><div><label for="t-from">From</label><select id="t-from">'+so+'</select></div><div><label for="t-to">To</label><select id="t-to">'+so.replace('value="0"','value="0"')+'</select></div></div><div><label for="t-n">Passengers</label><input type="number" id="t-n" min="1" max="6" value="1"></div><button class="btn primary" type="submit">Book ticket</button><p class="muted small">Demo only. No payment is taken and the ticket is not valid for travel.</p></form><div id="b-ticket" style="margin-top:12px"></div></section></div>';
+  },
+  tick:function(){
+    var sx=function(i){return 50+i*(620/7);};
+    var s='<svg viewBox="0 0 720 130" width="720" style="min-width:640px;max-width:100%;display:block" role="img" aria-label="Bus route with live bus positions"><line x1="50" x2="670" y1="65" y2="65" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>';
+    STOPS.forEach(function(n,i){
+      var up=i%2===0;
+      s+='<circle cx="'+sx(i)+'" cy="65" r="6" style="fill:var(--surface);stroke:var(--muted)" stroke-width="2"/><text x="'+sx(i)+'" y="'+(up?36:102)+'" text-anchor="middle" font-size="11" style="fill:var(--fg);font-family:var(--font-body)">'+n+'</text>';
+    });
+    S.buses.forEach(function(b){
+      s+='<g><circle cx="'+sx(b.pos).toFixed(1)+'" cy="65" r="11" style="fill:var(--accent)"/><text x="'+sx(b.pos).toFixed(1)+'" y="69" text-anchor="middle" font-size="10" font-weight="700" style="fill:var(--accent-fg);font-family:var(--font-body)">'+b.id+'</text></g>';
+    });
+    set('b-line',s+'</svg>');
+    var rows=STOPS.map(function(n,i){
+      var best=null;
+      S.buses.forEach(function(b){var d=i>=b.pos?i-b.pos:i-b.pos+7;if(!best||d<best.d)best={d:d,b:b};});
+      var min=Math.max(1,Math.round(best.d*3));
+      return '<tr><td><b>'+n+'</b></td><td>'+best.b.id+'</td><td class="num"><b>'+min+' min</b></td><td>'+pill(lvl(best.b.occ,60,85),best.b.occ<60?'Seats free':(best.b.occ<85?'Busy':'Crowded'))+'</td></tr>';
+    }).join('');
+    set('b-eta','<table><thead><tr><th>Stop</th><th>Bus</th><th>Arrives in</th><th>Crowd</th></tr></thead><tbody>'+rows+'</tbody></table>');
+  }
+};
+
+/* shell */
+function buildNav(){
+  $('#nav').innerHTML=ORDER.map(function(o){return '<a href="#'+o[0]+'" data-v="'+o[0]+'">'+o[1]+'<span class="badge" id="bd-'+o[0]+'" hidden></span></a>';}).join('');
+}
+function updNav(){
+  ORDER.forEach(function(o){
+    var a=document.querySelector('#nav a[data-v="'+o[0]+'"]');
+    if(a){if(o[0]===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+    var c=S.alerts.filter(function(x){return x.open&&x.mod===o[0];}).length;
+    var b=document.getElementById('bd-'+o[0]);
+    if(b){b.textContent=c;b.hidden=c===0;}
+  });
+}
+function go(){
+  var v=location.hash.slice(1);
+  if(!V[v])v='overview';
+  cur=v;
+  var name=ORDER.filter(function(o){return o[0]===v;})[0][1];
+  $('#view').innerHTML='<div class="page-h"><h2>'+name+'</h2><p class="muted">'+V[v].sub+'</p></div>'+V[v].build();
+  var m=document.getElementById('e-mode');if(m)m.value=S.mode;
+  var d=document.getElementById('e-dim');if(d)d.checked=S.dim;
+  var sl=document.getElementById('e-hour');if(sl&&S.hour!==null)sl.value=S.hour;
+  V[v].tick();updNav();
+}
+function refresh(){if(V[cur].tick)V[cur].tick();updNav();}
+var tt;
+function toast(m){var e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(function(){e.hidden=true;},2600);}
+
+/* actions */
+var ACT={
+  theme:function(){
+    var r=document.documentElement;
+    var dark=r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    r.setAttribute('data-theme',dark?'light':'dark');
+  },
+  layer:function(d){S.layer=d.v;document.querySelectorAll('#ov-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===S.layer);});set('ov-map',mapSvg());},
+  dismiss:function(d){var a=S.alerts.filter(function(x){return x.id===+d.id;})[0];if(a){a.open=false;S.muted[a.key]=true;}refresh();},
+  dispatch:function(d){
+    var t=S.trucks.filter(function(x){return x.eta===0;})[0];
+    var b=S.bins.filter(function(x){return x.id===d.id;})[0];
+    if(!t){toast('All trucks are busy. Try again in a moment.');return;}
+    t.bin=b.id;t.eta=4;b.assigned=true;
+    toast(t.id+' sent to '+b.id+' in '+WARDS[b.ward]);refresh();
+  },
+  corridor:function(){
+    var r=+document.getElementById('t-route').value;
+    S.cor={r:r,left:15};toast('Green corridor active for 30 seconds');refresh();
+  },
+  'corridor-off':function(){S.cor=null;refresh();},
+  'hour-reset':function(){S.hour=null;refresh();},
+  crew:function(d){var z=S.zones[+d.id];if(z&&z.leak){z.crew=3;toast('Repair crew sent to '+z.n);}refresh();},
+  sos:function(d){var s=S.sos.filter(function(x){return x.id===+d.id;})[0];if(s&&s.st==='Open'){s.st='Dispatched';s.left=4;resolveKey('sos'+s.id);toast('Help dispatched to '+WARDS[s.ward]);}refresh();},
+  advance:function(d){
+    var c=allC().filter(function(x){return x.id===d.id;})[0];
+    if(c&&c.status<3){c.status++;if(!c.sample)saveC();}
+    refresh();
+  }
+};
+var FORM={
+  'f-bc':function(){
+    var type=document.getElementById('bc-type').value,z=document.getElementById('bc-zone').value;
+    var zone=z==='all'?'all wards':WARDS[+z];
+    S.log.unshift({t:Date.now(),type:type,zone:zone,reach:z==='all'?rnd(38000,52000):rnd(2500,6000)});
+    toast(type+' alert sent to '+zone);refresh();
+  },
+  'f-c':function(f){
+    var id='C-'+(1004+S.mine.length);
+    S.mine.unshift({id:id,cat:document.getElementById('c-cat').value,ward:+document.getElementById('c-ward').value,desc:document.getElementById('c-desc').value.trim(),status:0,t:Date.now(),photo:!!document.getElementById('c-photo').value});
+    saveC();f.reset();set('c-pn','');toast('Complaint '+id+' registered');refresh();
+  },
+  'f-t':function(){
+    var a=+document.getElementById('t-from').value,b=+document.getElementById('t-to').value,n=Math.max(1,Math.min(6,+document.getElementById('t-n').value||1));
+    if(a===b){toast('Choose two different stops');return;}
+    var fare=Math.max(10,Math.abs(b-a)*8)*n;
+    set('b-ticket','<div class="ticket"><b>TKT-'+Math.floor(rnd(100000,999999))+'</b><span>'+STOPS[a]+' to '+STOPS[b]+'</span><span>'+n+(n>1?' passengers':' passenger')+', fare <b>₹'+fare+'</b></span><span class="muted small">Demo ticket, not valid for travel.</span></div>');
+  }
+};
+var INP={
+  'e-hour':function(el){S.hour=+el.value;refresh();},
+  'e-mode':function(el){S.mode=el.value;refresh();},
+  'e-dim':function(el){S.dim=el.checked;refresh();},
+  'c-photo':function(el){set('c-pn',el.files&&el.files[0]?esc(el.files[0].name):'');}
+};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b||b.disabled)return;var f=ACT[b.dataset.act];if(f)f(b.dataset,b);});
+document.addEventListener('submit',function(e){e.preventDefault();var f=FORM[e.target.id];if(f)f(e.target);});
+['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){var f=INP[e.target.id];if(f)f(e.target);});});
+window.addEventListener('hashchange',go);
+
+/* start */
+for(var i=0;i<25;i++)step();
+buildNav();go();
+setInterval(function(){step();refresh();},2000);
+function clock(){$('#clock').textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+clock();setInterval(clock,1000);
+})();
+</script>
+
+</body></html>
